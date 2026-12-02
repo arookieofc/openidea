@@ -793,6 +793,15 @@ pub async fn debug_set_data_breakpoints(
 }
 
 #[command(trust = trusted)]
+pub async fn debug_set_session_data_breakpoints(
+    host: &Host,
+    session: DebugSessionId,
+    breakpoints: Vec<DataBreakpoint>,
+) -> IdeResult<Vec<BreakpointState>> {
+    host.debugger.set_session_data_breakpoints(session, breakpoints).await
+}
+
+#[command(trust = trusted)]
 pub async fn debug_data_breakpoint_info(
     host: &Host,
     session: DebugSessionId,
@@ -1181,6 +1190,7 @@ ide_command::domain!(
     debug_sessions,
     debug_set_breakpoints,
     debug_set_data_breakpoints,
+    debug_set_session_data_breakpoints,
     debug_set_exception_breakpoints,
     debug_set_exception_class_breakpoints,
     debug_set_function_breakpoints,

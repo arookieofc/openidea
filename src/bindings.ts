@@ -641,6 +641,7 @@ export const commands = {
 	debugSetExceptionClassBreakpoints: (breakpoints: ExceptionClassBreakpoint[]) => typedError<null, IdeError>(__TAURI_INVOKE("debug_set_exception_class_breakpoints", { breakpoints })),
 	/**  Method breakpoints (all files); states aligned with `breakpoints`. */
 	debugSetFunctionBreakpoints: (breakpoints: FunctionBreakpoint[]) => typedError<BreakpointState[], IdeError>(__TAURI_INVOKE("debug_set_function_breakpoints", { breakpoints })),
+	debugSetSessionDataBreakpoints: (session: DebugSessionId, breakpoints: DataBreakpoint[]) => typedError<BreakpointState[], IdeError>(__TAURI_INVOKE("debug_set_session_data_breakpoints", { session, breakpoints })),
 	debugSetVariable: (session: DebugSessionId, container: number, name: string, evaluateName: string | null, frameId: number | null, value: string) => typedError<Variable_Serialize, IdeError>(__TAURI_INVOKE("debug_set_variable", { session, container, name, evaluateName, frameId, value })),
 	debugStackTrace: (session: DebugSessionId, threadId: number) => typedError<StackFrame_Serialize[], IdeError>(__TAURI_INVOKE("debug_stack_trace", { session, threadId })),
 	/**  Starts a session owned by this window: its events (and those of child sessions) go here only. */
@@ -7754,6 +7755,7 @@ export type DebugCapabilities = {
 	stepInTargets: boolean,
 	functionBreakpoints: boolean,
 	dataBreakpoints: boolean,
+	sessionDataBreakpoints?: boolean,
 	/**  `setVariable` or `setExpression`. */
 	setValue: boolean,
 	conditionalBreakpoints: boolean,

@@ -86,6 +86,7 @@ pub(crate) struct Session {
     pub stop_tree: Mutex<Option<ide_core::process::ProcessTree>>,
     /// Breakpoints replaced for run to cursor / force stepping, restored on the next stop.
     pub pending_restore: Mutex<PendingRestore>,
+    pub(crate) data_override: tokio::sync::Mutex<Option<Vec<DataBreakpoint>>>,
     /// Adapter breakpoint id → (file, index in the stored list).
     pub breakpoint_ids: Mutex<HashMap<i64, (PathBuf, usize)>>,
     /// Resolved path → the path as the IDE knows it, for adapters given resolved paths.
@@ -344,6 +345,7 @@ impl Session {
             #[cfg(windows)]
             stop_tree: Mutex::new(None),
             pending_restore: Mutex::default(),
+            data_override: tokio::sync::Mutex::default(),
             breakpoint_ids: Mutex::new(HashMap::new()),
             resolved_paths: Mutex::new(HashMap::new()),
             progress: Mutex::new(HashMap::new()),

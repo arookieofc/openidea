@@ -1975,6 +1975,30 @@ fn function_bp(name: &str, enabled: bool) -> FunctionBreakpoint {
 }
 
 #[tokio::test]
+async fn session_watchpoints_do_not_follow_a_sibling_or_a_later_launch() {
+    let h = harness(Script::default());
+    let id = h.start(config()).await.unwrap();
+    let list = vec![DataBreakpoint {
+        data_id: "process-local-id".into(),
+        access_type: Some("write".into()),
+        condition: None,
+        hit_condition: None,
+        enabled: true,
+    }];
+    h.manager.set_session_data_breakpoints(id, list).await.unwrap();
+    let sibling = h.start(config()).await.unwrap();
+    h.manager.set_data_breakpoints(&h.owner.key, Vec::new()).await.unwrap();
+    h.manager.stop(id).await.unwrap();
+    h.manager.stop(sibling).await.unwrap();
+    let later = h.start(config()).await.unwrap();
+    assert_eq!(
+        requests(&h, "setDataBreakpoints"),
+        [json!({"breakpoints": [{"dataId":"process-local-id","accessType":"write"}]}), json!({"breakpoints":[]})]
+    );
+    h.manager.stop(later).await.unwrap();
+}
+
+#[tokio::test]
 async fn function_and_data_breakpoints_are_stored_and_sent() {
     let h = harness(Script::default());
     let cond = FunctionBreakpoint { condition: Some("n > 1".into()), ..function_bp("com.a.B#run", true) };
