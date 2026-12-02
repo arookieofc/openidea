@@ -1237,6 +1237,14 @@ impl Documents {
         self.with_doc(id, |st| Ok(st.doc.text())).ok()
     }
 
+    /// Current buffer when open, otherwise the decoded file with editor line endings.
+    pub fn current_text(&self, path: &Path) -> IdeResult<String> {
+        match self.text_of(path) {
+            Some(text) => Ok(text),
+            None => Ok(ide_text::normalize_line_endings(&self.load_file(path)?.text).into_owned()),
+        }
+    }
+
     /// Search overlays include closed properties files when their disk spelling
     /// differs from the text that opening the document would display.
     pub fn search_text_of(&self, path: &Path) -> Option<String> {

@@ -2063,10 +2063,7 @@ impl Project {
 
     /// Current text of `path`: the open buffer when available, else the file on disk.
     pub fn text_of(&self, path: &Path) -> IdeResult<String> {
-        match self.documents.text_of(path) {
-            Some(text) => Ok(text),
-            None => Ok(ide_text::normalize_line_endings(&self.documents.load_file(path)?.text).into_owned()),
-        }
+        self.documents.current_text(path)
     }
 }
 

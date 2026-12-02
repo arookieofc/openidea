@@ -7,7 +7,7 @@ use ide_core::{FileEdit, IdeResult, RequestId, WorkspaceEdit};
 use ide_language::Syntax;
 use ide_lsp::types::FileRenameEdits;
 use ide_workspace::Documents;
-use ide_workspace::file_moves::{moved_path, read_text};
+use ide_workspace::file_moves::moved_path;
 use ide_workspace::roots::{PYTHON_FILES, ProjectRoots, RootKind, SourceFolder};
 use ide_workspace::{FileMove, UndoOutcome};
 use parking_lot::Mutex;
@@ -167,15 +167,10 @@ fn python_import_edits(
             return;
         }
         let moved = moved_path(path, moves);
-        if moved == path {
-            let Ok(bytes) = std::fs::read(path) else { return };
-            let raw = String::from_utf8_lossy(&bytes);
-            if !names.iter().any(|n| raw.contains(n)) {
-                return;
-            }
+        let Ok(text) = documents.current_text(path) else { return };
+        if moved == path && !names.iter().any(|n| text.contains(n)) {
+            return;
         }
-        // Through the documents layer: unsaved edits, BOM and encodings as the edits will see them.
-        let Ok(text) = read_text(documents, path) else { return };
         let Some(rel) = rel_path(root, path) else { return };
         let base = python_root(roots, &rel);
         let visible: Vec<(String, String)> = renames
@@ -347,6 +342,15 @@ mod tests {
         let files = edits("backend/api", "backend/web");
         assert_eq!(files.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["backend/app.py", "backend/bom.py"]);
         assert_eq!(files[1].1[0].range.start, ide_core::Pos { line: 0, col: 5 });
+        // The prefilter and the parser must see the same draft, including a removed import.
+        let added = documents.open(&root.join("backend/utils.py")).unwrap();
+        documents.replace_all(added.id, "# 🐋\nfrom api import routes\n").unwrap();
+        let removed = documents.open(&root.join("backend/app.py")).unwrap();
+        documents.replace_all(removed.id, "import utils\n").unwrap();
+        let files = edits("backend/api", "backend/web");
+        assert_eq!(files.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["backend/bom.py", "backend/utils.py"]);
+        assert_eq!(files[1].1[0].range.start, ide_core::Pos { line: 1, col: 5 });
+        assert_eq!(files[1].1[0].new_text, "web");
         // A stub without its module.
         assert!(edits("backend/native/_ext.pyi", "backend/native/_ext2.pyi").is_empty());
     }
