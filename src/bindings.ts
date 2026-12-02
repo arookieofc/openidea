@@ -7873,6 +7873,8 @@ export type DebuggerSettings = {
 	flutterHotReloadOnSave?: boolean,
 	/**  Java: whether to reload changed classes into running debug sessions after compilation. */
 	hotSwapAfterCompile?: HotSwapPolicy,
+	/**  Built-in Server: starting loopback port for `/api/file/<path>:<line>` requests. */
+	builtInServerPort?: number,
 	python?: PythonDebuggerSettings,
 	cpp?: CppDebuggerSettings,
 };
