@@ -198,7 +198,11 @@ impl LspManager {
             return Ok(None);
         }
         let per_server = targets.iter().map(|t| async {
-            let raw = if t.caps().has("diagnosticProvider") {
+            let pull = t.caps().has("diagnosticProvider");
+            if !pull && crate::ts_diagnostics::supports(t, &snap.language) {
+                return self.ts_diagnostics(t, &snap.path, cancel, opts.timeout).await;
+            }
+            let raw = if pull {
                 self.pull_diagnostics(t, &snap.uri, cancel, opts.timeout).await
             } else {
                 let changed = since.unwrap_or(snap.changed).max(snap.changed);

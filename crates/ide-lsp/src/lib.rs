@@ -40,6 +40,7 @@ mod source_actions;
 mod switch_source_header;
 mod tcp;
 mod text;
+mod ts_diagnostics;
 mod ts_file_moves;
 mod tsserver_bridge;
 pub mod types;
