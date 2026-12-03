@@ -163,7 +163,6 @@ impl LspManager {
             Ok(Err(e)) => return FileInspection::Failed(e.message),
             Err(e) => return FileInspection::Failed(e.to_string()),
         };
-        // Diagnostics of a document that was already open are current.
         let result = self.document_diagnostics(doc, (!was_open).then_some(since), opts, cancel).await;
         tokio::task::spawn_blocking(move || host.close(doc)).await.ok();
         match result {
@@ -175,7 +174,7 @@ impl LspManager {
 
     /// Diagnostics of the open document `doc` from all its servers; `None`
     /// when no server for it became ready. With `since`, push-only servers
-    /// must publish after that instant (the document was just opened).
+    /// must publish after that instant and after the latest document change.
     pub async fn document_diagnostics(
         &self,
         doc: DocId,
@@ -202,7 +201,15 @@ impl LspManager {
             let raw = if t.caps().has("diagnosticProvider") {
                 self.pull_diagnostics(t, &snap.uri, cancel, opts.timeout).await
             } else {
-                wait_for_publish(&t.server, &snap.path, since, opts, cancel).await
+                let changed = since.unwrap_or(snap.changed).max(snap.changed);
+                let items = wait_for_publish(&t.server, &snap.path, Some(changed), opts, cancel).await?;
+                if t.server.last_published(&snap.path).is_none_or(|published| published < changed) {
+                    return Err(IdeError::new(
+                        ErrorKind::TimedOut,
+                        format!("{} did not publish current diagnostics", t.server.name),
+                    ));
+                }
+                Ok(items)
             };
             raw.map(|items| {
                 let conv = self.conv(t.enc());
