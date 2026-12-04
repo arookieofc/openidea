@@ -5610,5 +5610,8 @@
   "Switched {switchTarget} to {targetUrl}": "Switched {switchTarget} to {targetUrl}",
   "Switch Working Copy URL ({repo})": "Switch Working Copy URL ({repo})",
   "Switching…": "Switching…",
-  "To URL": "To URL"
+  "To URL": "To URL",
+  "Clone Sources": "Clone Sources",
+  "Could not load the {label} icon": "Could not load the {label} icon",
+  "plugin {pluginId}: {e}": "plugin {pluginId}: {e}"
 }
