@@ -10,11 +10,14 @@ import type { ComponentType } from "react";
 import type { CloneSourceProps } from "@/workbench/contributions";
 import { notifications, registerCloneSource } from "@/workbench/contributions";
 import { tx } from "@/platform/i18n";
-import { errorText } from "./store";
+import { errorText, refreshPlugins, syncPluginsAcrossWindows } from "./store";
 import { pluginsBackend } from "./backend";
+import { defineUiPoint } from "./projection";
+import { syncPluginProjection } from "./themeRuntime";
 import { pluginIconName } from "./pluginIcon";
 import styles from "./cloneSource.module.css";
 import { WebView } from "./views/WebView";
+import { bumpView, deliverViewMessage } from "./views/viewStore";
 
 /** What the page declares (`[[contributes.cloneSources]]`), already validated by the host. */
 export interface CloneSourceDecl {
@@ -115,5 +118,35 @@ export function projectCloneSource(pluginId: string, decl: CloneSourceDecl): () 
   return () => {
     disposed = true;
     undo?.();
+  };
+}
+
+/** Registers the client side of `cloneSources`; shared by the workbench and its standalone window. */
+export function defineCloneSourceUiPoint(): () => void {
+  return defineUiPoint<CloneSourceDecl>("cloneSources", {
+    title: "Clone Sources",
+    project: ({ pluginId, decl }) => projectCloneSource(pluginId, decl),
+  });
+}
+
+/**
+ * Registers plugin clone sources in a window that is not the workbench (the
+ * standalone Get from VCS window): only this point, not every plugin surface.
+ */
+export function startCloneSourcePlugins(): () => void {
+  const undefine = defineCloneSourceUiPoint();
+  const stopProjection = syncPluginProjection();
+  const stopWindowSync = syncPluginsAcrossWindows();
+  const stopEvents = pluginsBackend().onEvent((e) => {
+    if (e.type === "commandsChanged") void refreshPlugins();
+    else if (e.type === "viewChanged") bumpView(e.pluginId, e.view);
+    else if (e.type === "viewMessage") deliverViewMessage(e.pluginId, e.view, e.message);
+  });
+  void refreshPlugins();
+  return () => {
+    stopEvents();
+    stopWindowSync();
+    stopProjection();
+    undefine();
   };
 }

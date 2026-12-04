@@ -85,7 +85,7 @@ import { pluginServiceProvider } from "./views/serviceProvider";
 import { WebView } from "./views/WebView";
 import { registerLogActions } from "./views/logActions";
 import { projectSettings, type SettingsDecl } from "./settings";
-import { projectCloneSource, type CloneSourceDecl } from "./cloneSource";
+import { defineCloneSourceUiPoint } from "./cloneSource";
 
 // --- menus ------------------------------------------------------------------------
 
@@ -626,10 +626,7 @@ export function defineViewUiPoints(): () => void {
       title: "Tool Windows",
       project: ({ pluginId, decl }, { index }) => projectView(pluginId, decl, index),
     }),
-    defineUiPoint<CloneSourceDecl>("cloneSources", {
-      title: "Clone Sources",
-      project: ({ pluginId, decl }) => projectCloneSource(pluginId, decl),
-    }),
+    defineCloneSourceUiPoint(),
     defineUiPoint<CustomEditorDecl>("customEditors", {
       title: "Editors",
       project: ({ pluginId, decl }) => {

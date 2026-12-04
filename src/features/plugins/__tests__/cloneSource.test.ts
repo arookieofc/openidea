@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { PluginInfo, UiContribution } from "@/bindings";
 import { useCloneSources } from "@/workbench/contributions";
 import { createMemoryPluginsBackend, setPluginsBackend } from "../backend";
-import { clonePickFromMessage } from "../cloneSource";
+import { clonePickFromMessage, startCloneSourcePlugins } from "../cloneSource";
 import { clearUiContributions, syncUiContributions } from "../projection";
 import { defineViewUiPoints } from "../uiPoints";
 
@@ -80,4 +80,17 @@ it("shows a package SVG as the source's icon", async () => {
   syncUiContributions([source({ icon: "icon.svg" })], plugins);
   // The asset arrives asynchronously; the source is registered once it does.
   await vi.waitFor(() => expect(registered()?.icon).toContain("pluginIcon/gitee"));
+});
+
+it("loads only clone sources in the standalone Get from VCS window", async () => {
+  stop();
+  stop = () => {};
+  setPluginsBackend({
+    ...createMemoryPluginsBackend([]),
+    list: async () => ({ plugins, activeTheme: null, ui: [source({ icon: "branch" })] }),
+  });
+  const stopStandalone = startCloneSourcePlugins();
+  await vi.waitFor(() => expect(registered()).toMatchObject({ id: "plugin:gitee/gitee", label: "Gitee" }));
+  stopStandalone();
+  expect(registered()).toBeUndefined();
 });
