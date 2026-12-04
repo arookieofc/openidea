@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { installLocaleSync } from "./features/app/locale";
 import { githubCloneSource } from "./features/github/clone/source";
+import { startCloneSourcePlugins } from "./features/plugins/cloneSource";
 import { trackRuntimeSettings } from "./features/settings/runtime";
 import { activateCloneLaunches, CloneWindow } from "./features/vcs/cloneWindow";
 import { registerCloneSource } from "./workbench/contributions";
@@ -13,6 +14,7 @@ export function bootCloneWindow(parent: string): ComponentType {
     ["locale", installLocaleSync],
     ["settings", trackRuntimeSettings],
     ["github", () => registerCloneSource(githubCloneSource)],
+    ["plugin clone sources", startCloneSourcePlugins],
     ["dialog", () => activateDialogWindow(parent)],
     ["launch", activateCloneLaunches],
   ]);
